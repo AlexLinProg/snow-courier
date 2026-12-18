@@ -9,6 +9,8 @@
     right: [1, 0]
   };
 
+  var ARROWS = { '^': 'up', 'v': 'down', '<': 'left', '>': 'right' };
+
   function parseLevel(def) {
     var rows = def.map;
     var h = rows.length;
@@ -32,6 +34,9 @@
           cell.type = 'door';
           cell.door = doors.length;
           doors.push({ x: x, y: y });
+        } else if (ARROWS[ch]) {
+          cell.type = 'oneway';
+          cell.dir = ARROWS[ch];
         }
         cells.push(cell);
       }
@@ -84,10 +89,15 @@
     var d = DIRS[action];
     if (!d) return { ok: false, reason: 'bad-action' };
 
+    // с односторонней улицы съезжаем только по стрелке
+    var from = cellAt(level, s.x, s.y);
+    if (from.type === 'oneway' && from.dir !== action) return { ok: false, reason: 'oneway' };
+
     var nx = s.x + d[0];
     var ny = s.y + d[1];
     var to = cellAt(level, nx, ny);
     if (!to || to.type === 'wall') return { ok: false, reason: 'wall' };
+    if (to.type === 'oneway' && to.dir !== action) return { ok: false, reason: 'oneway' };
 
     var ns = { x: nx, y: ny, t: s.t + 1, delivered: s.delivered };
     var events = [];

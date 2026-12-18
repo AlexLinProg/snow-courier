@@ -48,6 +48,47 @@ test('кончились ходы', function () {
   assert.ok(E.isLost(lv, s));
 });
 
+test('односторонняя улица', function () {
+  var lv = E.parseLevel({ name: 't', moves: 10, map: [
+    '######',
+    '#S>>o#',
+    '#.##.#',
+    '#....#',
+    '######'
+  ] });
+  var s = E.createState(lv);
+  s = play(lv, s, ['right', 'right', 'right']);
+  assert.ok(E.isWon(lv, s));
+
+  // въезд против стрелки
+  var lv2 = E.parseLevel({ name: 't', moves: 10, map: [
+    '######',
+    '#o<<S#',
+    '######'
+  ] });
+  var s2 = E.createState(lv2);
+  assert.ok(E.step(lv2, s2, 'left').ok);
+  var lv3 = E.parseLevel({ name: 't', moves: 10, map: [
+    '######',
+    '#o>>S#',
+    '######'
+  ] });
+  assert.strictEqual(E.step(lv3, E.createState(lv3), 'left').reason, 'oneway');
+});
+
+test('со стрелки не свернуть вбок', function () {
+  var lv = E.parseLevel({ name: 't', moves: 10, map: [
+    '#####',
+    '#S>.#',
+    '#..o#',
+    '#####'
+  ] });
+  var s = play(lv, E.createState(lv), ['right']);
+  assert.strictEqual(E.step(lv, s, 'down').reason, 'oneway');
+  assert.strictEqual(E.step(lv, s, 'left').reason, 'oneway');
+  assert.ok(E.step(lv, s, 'right').ok);
+});
+
 var failed = 0;
 tests.forEach(function (t) {
   try {
