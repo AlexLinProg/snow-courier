@@ -89,6 +89,52 @@ test('со стрелки не свернуть вбок', function () {
   assert.ok(E.step(lv, s, 'right').ok);
 });
 
+test('цикл переезда', function () {
+  var c = { open: 2, closed: 3, shift: 0 };
+  var states = [];
+  for (var t = 0; t < 10; t++) states.push(E.isOpen(c, t) ? 'o' : 'x');
+  assert.strictEqual(states.join(''), 'ooxxxooxxx');
+  assert.strictEqual(E.crossTimer(c, 0), 2);
+  assert.strictEqual(E.crossTimer(c, 1), 1);
+  assert.strictEqual(E.crossTimer(c, 2), 3);
+  assert.strictEqual(E.crossTimer({ open: 2, closed: 3, shift: 2 }, 0), 3);
+});
+
+test('переезд и ожидание', function () {
+  var lv = E.parseLevel({ name: 't', moves: 10, cross: { 1: { open: 1, closed: 2 } }, map: [
+    '###=###',
+    '#S.1.o#',
+    '###=###'
+  ] });
+  var s = play(lv, E.createState(lv), ['right']);
+  // t=1 -> 2: закрыт
+  assert.strictEqual(E.step(lv, s, 'right').reason, 'cross');
+  s = play(lv, s, ['wait', 'right', 'right', 'right']);
+  assert.ok(E.isWon(lv, s));
+  assert.strictEqual(s.t, 5);
+  assert.strictEqual(E.cellAt(lv, 3, 1).vertical, true);
+});
+
+test('на переезде не постоять, когда он закрывается', function () {
+  var lv = E.parseLevel({ name: 't', moves: 10, cross: { 1: { open: 2, closed: 1 } }, map: [
+    '##|##',
+    '#S1o#',
+    '##|##'
+  ] });
+  var s = play(lv, E.createState(lv), ['right']);
+  assert.strictEqual(E.step(lv, s, 'wait').reason, 'cross');
+  assert.ok(E.step(lv, s, 'right').ok);
+});
+
+test('рельсы не проехать', function () {
+  var lv = E.parseLevel({ name: 't', moves: 10, map: [
+    '#####',
+    '#S=o#',
+    '#####'
+  ] });
+  assert.strictEqual(E.step(lv, E.createState(lv), 'right').reason, 'wall');
+});
+
 var failed = 0;
 tests.forEach(function (t) {
   try {

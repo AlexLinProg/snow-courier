@@ -11,6 +11,14 @@
 
   var ARROWS = { '^': 'up', 'v': 'down', '<': 'left', '>': 'right' };
 
+  function isDigit(ch) {
+    return ch >= '0' && ch <= '9';
+  }
+
+  function isTrack(ch) {
+    return ch === '=' || ch === '|' || isDigit(ch);
+  }
+
   function parseLevel(def) {
     var rows = def.map;
     var h = rows.length;
@@ -37,6 +45,15 @@
         } else if (ARROWS[ch]) {
           cell.type = 'oneway';
           cell.dir = ARROWS[ch];
+        } else if (ch >= '0' && ch <= '9') {
+          var c = (def.cross || {})[ch];
+          if (!c) throw new Error('нет цикла для переезда ' + ch + ' в уровне ' + def.name);
+          cell.type = 'cross';
+          cell.cross = { id: ch, open: c.open, closed: c.closed, shift: c.shift || 0 };
+          // рельсы идут поперёк дороги, это нужно только для рисования
+          cell.vertical = isTrack(rows[y - 1] && rows[y - 1][x]) || isTrack(rows[y + 1] && rows[y + 1][x]);
+        } else if (ch === '=' || ch === '|') {
+          cell.type = 'rail';
         }
         cells.push(cell);
       }
@@ -59,6 +76,26 @@
   function cellAt(level, x, y) {
     if (x < 0 || y < 0 || x >= level.w || y >= level.h) return null;
     return level.cells[y * level.w + x];
+  }
+
+  // переезд открыт в момент t (t - сколько ходов уже сделано)
+  function isOpen(cross, t) {
+    var period = cross.open + cross.closed;
+    return (t + cross.shift) % period < cross.open;
+  }
+
+  // через сколько ходов переезд переключится
+  function crossTimer(cross, t) {
+    var period = cross.open + cross.closed;
+    var phase = (t + cross.shift) % period;
+    return phase < cross.open ? cross.open - phase : period - phase;
+  }
+
+  function passable(cell, t) {
+    if (!cell) return false;
+    if (cell.type === 'wall' || cell.type === 'rail') return false;
+    if (cell.type === 'cross') return isOpen(cell.cross, t);
+    return true;
   }
 
   function createState(level) {
@@ -86,18 +123,26 @@
   function step(level, s, action) {
     if (isWon(level, s) || isLost(level, s)) return { ok: false, reason: 'over' };
 
+    var from = cellAt(level, s.x, s.y);
+
+    if (action === 'wait') {
+      // стоять на переезде, когда он закрывается, нельзя
+      if (from.type === 'cross' && !isOpen(from.cross, s.t + 1)) return { ok: false, reason: 'cross' };
+      return { ok: true, state: { x: s.x, y: s.y, t: s.t + 1, delivered: s.delivered }, events: [] };
+    }
+
     var d = DIRS[action];
     if (!d) return { ok: false, reason: 'bad-action' };
 
     // с односторонней улицы съезжаем только по стрелке
-    var from = cellAt(level, s.x, s.y);
     if (from.type === 'oneway' && from.dir !== action) return { ok: false, reason: 'oneway' };
 
     var nx = s.x + d[0];
     var ny = s.y + d[1];
     var to = cellAt(level, nx, ny);
-    if (!to || to.type === 'wall') return { ok: false, reason: 'wall' };
+    if (!to || to.type === 'wall' || to.type === 'rail') return { ok: false, reason: 'wall' };
     if (to.type === 'oneway' && to.dir !== action) return { ok: false, reason: 'oneway' };
+    if (!passable(to, s.t + 1)) return { ok: false, reason: 'cross' };
 
     var ns = { x: nx, y: ny, t: s.t + 1, delivered: s.delivered };
     var events = [];
@@ -117,6 +162,8 @@
     DIRS: DIRS,
     parseLevel: parseLevel,
     cellAt: cellAt,
+    isOpen: isOpen,
+    crossTimer: crossTimer,
     createState: createState,
     step: step,
     isWon: isWon,
