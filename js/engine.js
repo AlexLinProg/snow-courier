@@ -36,8 +36,10 @@
         if (ch === '.') {
           cell.type = 'road';
         } else if (ch === 'S') {
-          cell.type = 'road';
+          cell.type = 'depot';
           start = { x: x, y: y };
+        } else if (ch === 'D') {
+          cell.type = 'depot';
         } else if (ch === 'o') {
           cell.type = 'door';
           cell.door = doors.length;
@@ -69,7 +71,9 @@
       cells: cells,
       doors: doors,
       start: start,
-      moves: def.moves
+      moves: def.moves,
+      // 0 - без ограничения, везём всё сразу
+      cap: def.cap || 0
     };
   }
 
@@ -103,8 +107,13 @@
       x: level.start.x,
       y: level.start.y,
       t: 0,
-      delivered: 0
+      delivered: 0,
+      load: fullLoad(level)
     };
+  }
+
+  function fullLoad(level) {
+    return level.cap > 0 ? level.cap : level.doors.length;
   }
 
   function allDelivered(level, s) {
@@ -128,7 +137,7 @@
     if (action === 'wait') {
       // стоять на переезде, когда он закрывается, нельзя
       if (from.type === 'cross' && !isOpen(from.cross, s.t + 1)) return { ok: false, reason: 'cross' };
-      return { ok: true, state: { x: s.x, y: s.y, t: s.t + 1, delivered: s.delivered }, events: [] };
+      return { ok: true, state: { x: s.x, y: s.y, t: s.t + 1, delivered: s.delivered, load: s.load }, events: [] };
     }
 
     var d = DIRS[action];
@@ -144,15 +153,23 @@
     if (to.type === 'oneway' && to.dir !== action) return { ok: false, reason: 'oneway' };
     if (!passable(to, s.t + 1)) return { ok: false, reason: 'cross' };
 
-    var ns = { x: nx, y: ny, t: s.t + 1, delivered: s.delivered };
+    var ns = { x: nx, y: ny, t: s.t + 1, delivered: s.delivered, load: s.load };
     var events = [];
 
     if (to.type === 'door') {
       var bit = 1 << to.door;
       if (!(ns.delivered & bit)) {
-        ns.delivered |= bit;
-        events.push({ type: 'deliver', door: to.door });
+        if (ns.load > 0) {
+          ns.delivered |= bit;
+          ns.load--;
+          events.push({ type: 'deliver', door: to.door });
+        } else {
+          events.push({ type: 'empty', door: to.door });
+        }
       }
+    } else if (to.type === 'depot' && level.cap > 0 && ns.load < level.cap) {
+      ns.load = level.cap;
+      events.push({ type: 'refill' });
     }
 
     return { ok: true, state: ns, events: events };
@@ -165,6 +182,7 @@
     isOpen: isOpen,
     crossTimer: crossTimer,
     createState: createState,
+    fullLoad: fullLoad,
     step: step,
     isWon: isWon,
     isLost: isLost

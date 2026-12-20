@@ -135,6 +135,37 @@ test('рельсы не проехать', function () {
   assert.strictEqual(E.step(lv, E.createState(lv), 'right').reason, 'wall');
 });
 
+test('груз и склад', function () {
+  var lv = E.parseLevel({ name: 't', moves: 20, cap: 1, map: [
+    '######',
+    '#Soo.#',
+    '######'
+  ] });
+  var s = E.createState(lv);
+  assert.strictEqual(s.load, 1);
+  s = play(lv, s, ['right']);
+  assert.strictEqual(s.load, 0);
+  // пустые сани: до второго адресата доехали, но отдать нечего
+  var r = E.step(lv, s, 'right');
+  assert.strictEqual(r.events[0].type, 'empty');
+  s = r.state;
+  assert.ok(!E.isWon(lv, s));
+  s = play(lv, s, ['left', 'left']);
+  assert.strictEqual(s.load, 1);
+  s = play(lv, s, ['right', 'right']);
+  assert.ok(E.isWon(lv, s));
+});
+
+test('без вместимости везём всё', function () {
+  var lv = E.parseLevel({ name: 't', moves: 20, map: [
+    '#######',
+    '#o.S.o#',
+    '#######'
+  ] });
+  var s = play(lv, E.createState(lv), ['left', 'left', 'right', 'right', 'right', 'right']);
+  assert.ok(E.isWon(lv, s));
+});
+
 var failed = 0;
 tests.forEach(function (t) {
   try {
