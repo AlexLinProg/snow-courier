@@ -10,6 +10,7 @@
   };
 
   var ARROWS = { '^': 'up', 'v': 'down', '<': 'left', '>': 'right' };
+  var OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
   function isDigit(ch) {
     return ch >= '0' && ch <= '9';
@@ -150,7 +151,8 @@
     var ny = s.y + d[1];
     var to = cellAt(level, nx, ny);
     if (!to || to.type === 'wall' || to.type === 'rail') return { ok: false, reason: 'wall' };
-    if (to.type === 'oneway' && to.dir !== action) return { ok: false, reason: 'oneway' };
+    // на одностороннюю можно свернуть сбоку, но не въехать навстречу
+    if (to.type === 'oneway' && to.dir === OPPOSITE[action]) return { ok: false, reason: 'oneway' };
     if (!passable(to, s.t + 1)) return { ok: false, reason: 'cross' };
 
     var ns = { x: nx, y: ny, t: s.t + 1, delivered: s.delivered, load: s.load };

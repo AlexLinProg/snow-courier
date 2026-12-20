@@ -76,6 +76,18 @@ test('односторонняя улица', function () {
   assert.strictEqual(E.step(lv3, E.createState(lv3), 'left').reason, 'oneway');
 });
 
+test('на одностороннюю можно свернуть сбоку', function () {
+  var lv = E.parseLevel({ name: 't', moves: 10, map: [
+    '#####',
+    '#S..#',
+    '#.#.#',
+    '#o<<#',
+    '#####'
+  ] });
+  var s = play(lv, E.createState(lv), ['right', 'right', 'down', 'down', 'left', 'left']);
+  assert.ok(E.isWon(lv, s));
+});
+
 test('со стрелки не свернуть вбок', function () {
   var lv = E.parseLevel({ name: 't', moves: 10, map: [
     '#####',
