@@ -47,3 +47,50 @@ html, body {
   border-radius: 10px;
   background: var(--panel);
 }
+
+#field {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.status {
+  margin: 10px 0 6px;
+  min-height: 1.4em;
+  text-align: center;
+  font-size: 15px;
+  color: var(--muted);
+  white-space: pre;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.controls button {
+  height: 52px;
+  border: 1px solid #1f2a42;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.controls button:active {
+  background: #1b2741;
+}
+
+.controls button[data-act="wait"],
+.controls button[data-act="undo"] {
+  font-size: 15px;
+  color: var(--muted);
+}

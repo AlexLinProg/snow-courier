@@ -15,10 +15,20 @@
     <div class="board">
       <canvas id="field"></canvas>
     </div>
+    <p id="status" class="status"></p>
+    <div class="controls">
+      <button data-act="undo" aria-label="Отменить ход">↶</button>
+      <button data-act="up" aria-label="Вверх">▲</button>
+      <button data-act="wait" aria-label="Ждать">ждать</button>
+      <button data-act="left" aria-label="Влево">◀</button>
+      <button data-act="down" aria-label="Вниз">▼</button>
+      <button data-act="right" aria-label="Вправо">▶</button>
+    </div>
   </main>
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/render.js"></script>
+  <script src="js/input.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
