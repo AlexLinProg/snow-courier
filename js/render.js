@@ -152,14 +152,15 @@
       ctx.stroke();
     }
 
-    function crossing(x, y, t, cell, time) {
+    function crossing(x, y, t, cell, time, now) {
       var E = root.Engine;
       // показываем, можно ли въехать следующим ходом
       var open = E.isOpen(cell.cross, time + 1);
       var left = E.crossTimer(cell.cross, time + 1);
       rails(x, y, t, cell.vertical);
       ctx.fillStyle = open ? C.open : C.red;
-      ctx.globalAlpha = open ? 0.25 : 0.35;
+      // закрытый переезд мигает, как фонарь
+      ctx.globalAlpha = open ? 0.25 : 0.3 + 0.15 * Math.sin(now / 180);
       ctx.fillRect(x * t, y * t, t, t);
       ctx.globalAlpha = 1;
       ctx.fillStyle = C.bg;
@@ -202,7 +203,45 @@
       ctx.closePath();
     }
 
-    function draw(level, state) {
+    // снежинки живут в долях поля, чтобы не зависеть от размера
+    var flakes = [];
+    for (var i = 0; i < 70; i++) {
+      flakes.push({ x: hash(i, 1, 1), y: hash(i, 2, 2), r: 0.6 + hash(i, 3, 3) * 1.6, v: 0.02 + hash(i, 4, 4) * 0.04 });
+    }
+    var lastNow = 0;
+
+    function snow(now) {
+      var dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+      lastNow = now;
+      ctx.fillStyle = '#dfe8f5';
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.y += f.v * dt;
+        f.x += Math.sin(now / 1400 + i) * 0.004 * dt;
+        if (f.y > 1) { f.y -= 1; f.x = hash(i, Math.floor(now), 5); }
+        ctx.globalAlpha = 0.25 + f.r * 0.15;
+        ctx.beginPath();
+        ctx.arc(f.x * view.w, f.y * view.h, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function flash(x, y, t, p) {
+      // расходящееся тёплое кольцо после доставки, p от 0 до 1
+      ctx.strokeStyle = C.warm;
+      ctx.globalAlpha = 1 - p;
+      ctx.lineWidth = Math.max(1.5, t * 0.06);
+      ctx.beginPath();
+      ctx.arc(x * t + t / 2, y * t + t / 2, t * (0.25 + p * 0.6), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // fx необязателен: { sx, sy } - где сейчас нарисовать сани, flashes, now, snow
+    function draw(level, state, fx) {
+      fx = fx || {};
+      var now = fx.now || 0;
       var t = view.tile;
       ctx.fillStyle = C.bg;
       ctx.fillRect(0, 0, view.w, view.h);
@@ -216,11 +255,13 @@
           if (cell.type === 'oneway') arrow(x, y, t, cell.dir);
           else if (cell.type === 'door') door(x, y, t, !!(state.delivered & (1 << cell.door)));
           else if (cell.type === 'depot') depot(x, y, t);
-          else if (cell.type === 'cross') crossing(x, y, t, cell, state.t);
+          else if (cell.type === 'cross') crossing(x, y, t, cell, state.t, now);
         }
       }
 
-      sled(state.x, state.y, t, state.load, level.cap);
+      (fx.flashes || []).forEach(function (f) { flash(f.x, f.y, t, f.p); });
+      sled(fx.sx != null ? fx.sx : state.x, fx.sy != null ? fx.sy : state.y, t, state.load, level.cap);
+      if (fx.snow) snow(now);
     }
 
     return { view: view, resize: resize, draw: draw, cellFromPoint: cellFromPoint };
