@@ -60,7 +60,7 @@ html, body {
   text-align: center;
   font-size: 15px;
   color: var(--muted);
-  white-space: pre;
+  white-space: pre-wrap;
 }
 
 .controls {
@@ -198,4 +198,16 @@ html, body {
   font-size: 13px;
   line-height: 1.35;
   color: var(--muted);
+}
+
+/* узкие и низкие экраны телефонов */
+@media (max-width: 380px) {
+  .app { padding: 8px; }
+  .top h1 { font-size: 17px; }
+  .status { font-size: 14px; }
+}
+
+@media (max-height: 640px) {
+  .controls button { height: 44px; }
+  .hint { min-height: 0; }
 }
