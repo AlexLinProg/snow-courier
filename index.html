@@ -10,12 +10,27 @@
 <body>
   <main class="app">
     <header class="top">
-      <h1>Снежный курьер</h1>
+      <div>
+        <h1>Снежный курьер</h1>
+        <p id="level-title" class="level-title"></p>
+      </div>
+      <div class="top-buttons">
+        <button class="btn small" data-act="menu">Уровни</button>
+        <button class="btn small" data-act="restart" aria-label="Начать уровень заново">Заново</button>
+      </div>
     </header>
     <div class="board">
       <canvas id="field"></canvas>
+      <div id="overlay" class="overlay" hidden>
+        <div class="overlay-box">
+          <h2 id="overlay-title"></h2>
+          <p id="overlay-text"></p>
+          <div id="overlay-body" class="overlay-body"></div>
+        </div>
+      </div>
     </div>
     <p id="status" class="status"></p>
+    <p id="hint" class="hint"></p>
     <div class="controls">
       <button data-act="undo" aria-label="Отменить ход">↶</button>
       <button data-act="up" aria-label="Вверх">▲</button>
@@ -27,6 +42,7 @@
   </main>
   <script src="js/engine.js"></script>
   <script src="js/levels.js"></script>
+  <script src="js/progress.js"></script>
   <script src="js/render.js"></script>
   <script src="js/input.js"></script>
   <script src="js/game.js"></script>

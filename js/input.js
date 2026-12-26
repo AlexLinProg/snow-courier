@@ -1,5 +1,5 @@
 // Управление: свайпы и тапы по полю, клавиатура, кнопки под полем.
-// Наружу отдаёт только названия действий: up, down, left, right, wait, undo, restart
+// Наружу отдаёт только названия действий: up, down, left, right, wait, undo, restart, menu
 (function (root) {
   'use strict';
 
@@ -9,7 +9,8 @@
     W: 'up', S: 'down', A: 'left', D: 'right',
     // русская раскладка, чтобы не переключать
     'ц': 'up', 'ы': 'down', 'ф': 'left', 'в': 'right',
-    ' ': 'wait', z: 'undo', Z: 'undo', 'я': 'undo', r: 'restart', R: 'restart', 'к': 'restart'
+    ' ': 'wait', z: 'undo', Z: 'undo', 'я': 'undo', r: 'restart', R: 'restart', 'к': 'restart',
+    m: 'menu', M: 'menu', 'ь': 'menu'
   };
 
   var SWIPE = 24; // пикселей, меньше - это тап
@@ -55,6 +56,8 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // пробел на кнопке в фокусе должен нажать кнопку, а не ждать
+      if (e.key === ' ' && e.target && e.target.tagName === 'BUTTON') return;
       var act = KEYS[e.key];
       if (!act) return;
       e.preventDefault();
