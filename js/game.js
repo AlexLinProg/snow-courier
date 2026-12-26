@@ -18,6 +18,17 @@
   var state = null;
   var history = [];
 
+  // анимация: сани едут между клетками, упираются, доставка вспыхивает
+  var MOVE_MS = 120;
+  var BUMP_MS = 160;
+  var FLASH_MS = 600;
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var move = null;
+  var bump = null;
+  var flashes = [];
+  var raf = 0;
+  var endTimer = 0;
+
   function popcount(n) {
     var c = 0;
     while (n) { c += n & 1; n >>= 1; }
@@ -31,9 +42,48 @@
     statusEl.textContent = text;
   }
 
+  function ease(p) {
+    return 1 - (1 - p) * (1 - p);
+  }
+
+  function frame(now) {
+    raf = 0;
+    var fx = { now: now, snow: !reduced, flashes: [] };
+    var busy = !reduced; // снег идёт всё время
+
+    if (move) {
+      var p = (now - move.start) / MOVE_MS;
+      if (p < 1 && !reduced) {
+        p = ease(p);
+        fx.sx = move.x + (state.x - move.x) * p;
+        fx.sy = move.y + (state.y - move.y) * p;
+        busy = true;
+      } else move = null;
+    }
+
+    if (bump) {
+      var q = (now - bump.start) / BUMP_MS;
+      if (q < 1 && !reduced) {
+        var off = Math.sin(q * Math.PI) * 0.12;
+        fx.sx = state.x + bump.dx * off;
+        fx.sy = state.y + bump.dy * off;
+        busy = true;
+      } else bump = null;
+    }
+
+    flashes = flashes.filter(function (f) { return now - f.start < FLASH_MS; });
+    flashes.forEach(function (f) {
+      fx.flashes.push({ x: f.x, y: f.y, p: (now - f.start) / FLASH_MS });
+      busy = true;
+    });
+
+    render.draw(level, state, fx);
+    if (busy) raf = requestAnimationFrame(frame);
+  }
+
   function redraw() {
-    render.draw(level, state);
     updateStatus();
+    if (!raf) raf = requestAnimationFrame(frame);
   }
 
   function startLevel(i) {
@@ -41,6 +91,9 @@
     level = Engine.parseLevel(LEVELS[i]);
     state = Engine.createState(level);
     history = [];
+    move = bump = null;
+    flashes = [];
+    clearTimeout(endTimer);
     titleEl.textContent = (i + 1) + '. ' + level.name;
     hintEl.textContent = level.hint;
     hideOverlay();
@@ -114,6 +167,8 @@
     if (a === 'menu') { showMenu(); return; }
     // пока открыт экран, ход сделать нельзя, а отменить и начать заново можно
     if (!overlay.hidden && a !== 'undo' && a !== 'restart') return;
+    clearTimeout(endTimer);
+    var now = performance.now();
 
     if (a === 'undo') {
       if (!history.length) return;
@@ -123,15 +178,32 @@
       state = Engine.createState(level);
     } else {
       var r = Engine.step(level, state, a);
-      if (!r.ok) return;
+      if (!r.ok) {
+        var d = Engine.DIRS[a];
+        if (d && r.reason !== 'over') {
+          bump = { dx: d[0], dy: d[1], start: now };
+          redraw();
+        }
+        return;
+      }
       history.push(state);
+      move = { x: state.x, y: state.y, start: now };
+      bump = null;
       state = r.state;
+      r.events.forEach(function (e) {
+        if (e.type === 'deliver') flashes.push({ x: level.doors[e.door].x, y: level.doors[e.door].y, start: now });
+      });
     }
     hideOverlay();
     redraw();
 
-    if (Engine.isWon(level, state)) showWin();
-    else if (Engine.isLost(level, state)) showLose();
+    // экран показываем, когда сани доехали
+    if (Engine.isWon(level, state) || Engine.isLost(level, state)) {
+      endTimer = setTimeout(function () {
+        if (Engine.isWon(level, state)) showWin();
+        else if (Engine.isLost(level, state)) showLose();
+      }, reduced ? 0 : MOVE_MS + 200);
+    }
   }
 
   Input.attach({
